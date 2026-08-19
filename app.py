@@ -4,6 +4,7 @@ from PIL import Image, ImageOps, ImageEnhance
 import os
 import re
 import tempfile
+import gc
 
 app = Flask(__name__)
 
@@ -29,19 +30,20 @@ def ocr():
         
         imagen = imagen.convert('L')
         
-        max_dim = 1100
+        max_dim = 800
         if max(imagen.size) > max_dim:
             ratio = max_dim / max(imagen.size)
             new_size = (int(imagen.size[0] * ratio), int(imagen.size[1] * ratio))
-            imagen = imagen.resize(new_size, Image.LANCZOS)
+            imagen = imagen.resize(new_size, Image.NEAREST)
         
         imagen = ImageOps.autocontrast(imagen, cutoff=5)
-        imagen = ImageEnhance.Contrast(imagen).enhance(1.8)
+        imagen = ImageEnhance.Contrast(imagen).enhance(1.5)
         
         config = '--psm 6 --oem 3'
         texto_completo = pytesseract.image_to_string(imagen, lang='spa', config=config)
         
         del imagen
+        gc.collect()
         
         if not texto_completo.strip():
             return jsonify({'error': 'No se encontró texto'}), 400
